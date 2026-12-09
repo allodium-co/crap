@@ -68,3 +68,24 @@ repo's `.claude/skills/crap/SKILL.md`.
 go test ./...
 go run ./cmd/crap        # the tool gates itself at 8
 ```
+
+## nocomments
+
+A second gate in the same module: `nocomments` fails when a tracked Go file
+holds a comment that is not machine-read. Allowed: `//go:` directives,
+`// Code generated … DO NOT EDIT.` (the file is skipped), and a one-line
+`//nolint:<linter> // <reason>` (gosec reasons start with the rule ID, e.g.
+`//nolint:gosec // G304: path from the config`). Everything else, tests
+included, is reported as `file:line: text`. Exit status: 0 pass, 1 found,
+2 error.
+
+```bash
+go get -tool github.com/allodium-co/crap/cmd/nocomments
+go tool nocomments                    # every tracked .go file, zero tolerance
+go tool nocomments -since origin/main # only lines added since the merge base
+```
+
+`-since` compares the merge base of the ref and `HEAD` with the working tree,
+so it covers uncommitted and untracked files in a pre-commit hook, and a
+branch behind the ref is not blamed for what the ref changed later. A repo
+that still holds comments gates with `-since` until they are gone.
